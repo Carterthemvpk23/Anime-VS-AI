@@ -9,8 +9,26 @@ from moviepy.editor import VideoFileClip, AudioFileClip, concatenate_videoclips
 CLIPS_DIR = "clips"
 AUDIO_PATH = "audio.mp3"
 OUTPUT = "edit.mp4"
+CAPTION_FILE = "edit_caption.txt"
 MAX_SECONDS = 30
 SIZE = (1080, 1920)  # vertical for TikTok
+
+TOPIC = "Bolt"  # change this to whatever the edit is about
+BROAD_TAGS = ["fyp", "foryou", "foryoupage", "viral", "edit", "trending"]
+TOPIC_TAGS = ["movie", "disney", "dog", "cinema", "moviescenes", "edits"]
+HOOKS = [
+    "Wait for the beat drop",
+    "This edit hits different",
+    "Nobody is ready for this one",
+]
+
+
+def make_caption(topic, extra_tags=6):
+    topic_tag = topic.lower().replace(" ", "")
+    tags = [topic_tag, topic_tag + "edit"] + random.sample(TOPIC_TAGS, 3)
+    tags += random.sample(BROAD_TAGS, 3)
+    unique = list(dict.fromkeys(tags))[: extra_tags + 2]
+    return random.choice(HOOKS) + " " + " ".join("#" + t for t in unique)
 
 
 def beat_times(path, limit):
@@ -44,6 +62,10 @@ def main():
         pieces.append(fit_vertical(src.subclip(offset, offset + length)))
     video = concatenate_videoclips(pieces).set_audio(audio)
     video.write_videofile(OUTPUT, fps=30)
+    caption = make_caption(TOPIC)
+    with open(CAPTION_FILE, "w") as f:
+        f.write(caption)
+    print("Caption:", caption)
 
 
 if __name__ == "__main__":
