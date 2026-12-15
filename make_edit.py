@@ -13,9 +13,8 @@ CAPTION_FILE = "edit_caption.txt"
 MAX_SECONDS = 30
 SIZE = (1080, 1920)  # vertical for TikTok
 
-TOPIC = "Bolt"  # change this to whatever the edit is about
 BROAD_TAGS = ["fyp", "foryou", "foryoupage", "viral", "edit", "trending"]
-TOPIC_TAGS = ["movie", "disney", "dog", "cinema", "moviescenes", "edits"]
+EXTRA_TAGS = ["movie", "cinema", "moviescenes", "edits", "scenes"]
 HOOKS = [
     "Wait for the beat drop",
     "This edit hits different",
@@ -25,7 +24,7 @@ HOOKS = [
 
 def make_caption(topic, extra_tags=6):
     topic_tag = topic.lower().replace(" ", "")
-    tags = [topic_tag, topic_tag + "edit"] + random.sample(TOPIC_TAGS, 3)
+    tags = [topic_tag, topic_tag + "edit"] + random.sample(EXTRA_TAGS, 3)
     tags += random.sample(BROAD_TAGS, 3)
     unique = list(dict.fromkeys(tags))[: extra_tags + 2]
     return random.choice(HOOKS) + " " + " ".join("#" + t for t in unique)
@@ -44,6 +43,7 @@ def fit_vertical(clip):
 
 
 def main():
+    topic = input("What is this edit about? (e.g. Bolt): ").strip() or "edit"
     files = glob.glob(f"{CLIPS_DIR}/*.mp4")
     if not files:
         raise SystemExit("Add some .mp4 clips to the clips folder first.")
@@ -62,7 +62,7 @@ def main():
         pieces.append(fit_vertical(src.subclip(offset, offset + length)))
     video = concatenate_videoclips(pieces).set_audio(audio)
     video.write_videofile(OUTPUT, fps=30)
-    caption = make_caption(TOPIC)
+    caption = make_caption(topic)
     with open(CAPTION_FILE, "w") as f:
         f.write(caption)
     print("Caption:", caption)
