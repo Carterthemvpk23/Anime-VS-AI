@@ -1,17 +1,25 @@
 """Beat-synced edit maker. Put your own clips in ./clips and your audio at ./audio.mp3.
 Install: pip install moviepy librosa
+
+Folders (created automatically):
+  projects/in_progress/<name>/  -> edits being worked on
+  projects/ready_to_post/<name>/ -> finished video + caption, ready to upload by hand
+  projects/posted/<name>/       -> move finished ones here after you post them
 """
 import glob
+import os
 import random
+import re
+import shutil
 import librosa
 from moviepy.editor import VideoFileClip, AudioFileClip, concatenate_videoclips
 
 CLIPS_DIR = "clips"
 AUDIO_PATH = "audio.mp3"
-OUTPUT = "edit.mp4"
-CAPTION_FILE = "edit_caption.txt"
 MAX_SECONDS = 30
 SIZE = (1080, 1920)  # vertical for TikTok
+ROOT = "projects"
+STAGES = ["in_progress", "ready_to_post", "posted"]
 
 BROAD_TAGS = ["fyp", "foryou", "foryoupage", "viral", "edit", "trending"]
 EXTRA_TAGS = ["movie", "cinema", "moviescenes", "edits", "scenes"]
@@ -20,6 +28,15 @@ HOOKS = [
     "This edit hits different",
     "Nobody is ready for this one",
 ]
+
+
+def setup_folders():
+    for stage in STAGES:
+        os.makedirs(os.path.join(ROOT, stage), exist_ok=True)
+
+
+def safe_name(text):
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_") or "edit"
 
 
 def make_caption(topic, extra_tags=6):
@@ -43,7 +60,12 @@ def fit_vertical(clip):
 
 
 def main():
+    setup_folders()
     topic = input("What is this edit about? (e.g. Bolt): ").strip() or "edit"
+    name = safe_name(topic)
+    work_dir = os.path.join(ROOT, "in_progress", name)
+    os.makedirs(work_dir, exist_ok=True)
+
     files = glob.glob(f"{CLIPS_DIR}/*.mp4")
     if not files:
         raise SystemExit("Add some .mp4 clips to the clips folder first.")
@@ -61,11 +83,19 @@ def main():
         offset = random.uniform(0, src.duration - length)
         pieces.append(fit_vertical(src.subclip(offset, offset + length)))
     video = concatenate_videoclips(pieces).set_audio(audio)
-    video.write_videofile(OUTPUT, fps=30)
+    video.write_videofile(os.path.join(work_dir, "edit.mp4"), fps=30)
+
     caption = make_caption(topic)
-    with open(CAPTION_FILE, "w") as f:
+    with open(os.path.join(work_dir, "caption.txt"), "w") as f:
         f.write(caption)
+
+    ready_dir = os.path.join(ROOT, "ready_to_post", name)
+    if os.path.exists(ready_dir):
+        shutil.rmtree(ready_dir)
+    shutil.move(work_dir, ready_dir)
+    print("Done! Your edit is in", ready_dir)
     print("Caption:", caption)
+    print("After you post it, move the folder into projects/posted.")
 
 
 if __name__ == "__main__":
